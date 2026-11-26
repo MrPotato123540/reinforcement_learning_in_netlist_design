@@ -1,0 +1,19 @@
+# EPFL Combinational Benchmark Suite (MIT License, https://github.com/lsils/benchmarks).
+# Only circuits up to ~12k AND nodes are used so that every experiment fits on a laptop CPU.
+# The split is fixed BEFORE running any experiment (no tuning on the test circuits).
+
+train:            # used to train cross-circuit policies (E2/E4)
+  - random_control/ctrl
+  - random_control/int2float
+  - random_control/router
+  - random_control/cavlc
+  - random_control/dec
+  - random_control/priority
+  - arithmetic/adder
+  - arithmetic/bar
+
+holdout:          # unseen EPFL circuits (in-distribution generalization)
+  - random_control/i2c
+  - arithmetic/max
+  - arithmetic/sin
+  - random_control/arbiter

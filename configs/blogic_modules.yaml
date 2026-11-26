@@ -1,0 +1,107 @@
+# BLogic MCU modules used as the "real design" test set.
+#
+# Paths are relative to the root of a local BLogic-MCU checkout
+# (https://github.com/BLogic-Microelectronic/BLogic-MCU).
+#
+# LICENSING NOTE
+#   * Modules marked `license: GPL-3.0-only` are original BLogic Mikroelektronik work.
+#   * Modules marked `license: Solderpad-0.51` come from the OpenHW CV32E40P core vendored in BLogic.
+#   * `uart_axil` is a BLogic wrapper (GPL-3.0-only) around Alex Forencich's MIT-licensed UART.
+#   The AIGs generated from these sources are derived works of the RTL. This repository does NOT
+#   ship them; `scripts/prepare_data.py` regenerates them locally from your own checkout.
+
+cv32e40p_pkgs: &cv32e40p_pkgs
+  - rtl/core/cv32e40p/rtl/include/cv32e40p_pkg.sv
+  - rtl/core/cv32e40p/rtl/include/cv32e40p_apu_core_pkg.sv
+  - rtl/core/cv32e40p/rtl/include/cv32e40p_fpu_pkg.sv
+
+include_dirs:
+  - rtl/core/cv32e40p/rtl/include
+
+modules:
+  # ---------------- BLogic original work (GPL-3.0-only) ----------------
+  - name: blogic_i2c_master
+    top: i2c_master_axil
+    origin: BLogic
+    license: GPL-3.0-only
+    files: [rtl/peripherals/i2c_master_axil.sv]
+
+  - name: blogic_qspi_master
+    top: qspi_master_axil
+    origin: BLogic
+    license: GPL-3.0-only
+    files: [rtl/peripherals/qspi_master_axil.sv]
+    # Note: the transmit/receive buffers are written with a reset loop, so Yosys infers ~4.4k
+    # flip-flops instead of a memory; the resulting AIG (~94k AND nodes) is too large for the
+    # laptop-scale experiments and is only used in the permutation study.
+
+  - name: blogic_gpio
+    top: gpio_axil
+    origin: BLogic
+    license: GPL-3.0-only
+    files: [rtl/peripherals/gpio_axil.sv]
+
+  - name: blogic_timer
+    top: timer_axil
+    origin: BLogic
+    license: GPL-3.0-only
+    files: [rtl/peripherals/timer_axil.sv]
+
+  - name: blogic_uart
+    top: uart_axil
+    origin: BLogic (wrapper) + Forencich UART (MIT)
+    license: GPL-3.0-only AND MIT
+    files: [rtl/peripherals/uart_axil.sv, rtl/peripherals/uart_rx.v, rtl/peripherals/uart_tx.v]
+
+  # ai_sram_arbiter is not used: its ports are SystemVerilog AXI_BUS interfaces (PULP AXI), so it
+  # cannot be synthesised as a stand-alone top without the SoC-level interface instances.
+
+  - name: blogic_ai_accelerator
+    top: ai_accelerator
+    origin: BLogic
+    license: GPL-3.0-only
+    files: [rtl/ai_accelerator/ai_accelerator.sv]
+    # The accelerator keeps its feature maps in internal arrays. In an ASIC flow these become
+    # SRAM macros, not flip-flops. We therefore cut the inferred memories out of the netlist:
+    # read data becomes primary inputs, write/read address/data/enable become primary outputs.
+    cut_memories: true
+
+  # ---------------- OpenHW CV32E40P inside BLogic (Solderpad-0.51) ----------------
+  - name: cv32e40p_compressed_decoder
+    top: cv32e40p_compressed_decoder
+    origin: OpenHW CV32E40P
+    license: Solderpad-0.51
+    files: [rtl/core/cv32e40p/rtl/cv32e40p_compressed_decoder.sv]
+    use_packages: true
+
+  - name: cv32e40p_decoder
+    top: cv32e40p_decoder
+    origin: OpenHW CV32E40P
+    license: Solderpad-0.51
+    files: [rtl/core/cv32e40p/rtl/cv32e40p_decoder.sv]
+    use_packages: true
+
+  - name: cv32e40p_alu_div
+    top: cv32e40p_alu_div
+    origin: OpenHW CV32E40P
+    license: Solderpad-0.51
+    files: [rtl/core/cv32e40p/rtl/cv32e40p_alu_div.sv]
+    use_packages: true
+
+  - name: cv32e40p_alu
+    top: cv32e40p_alu
+    origin: OpenHW CV32E40P
+    license: Solderpad-0.51
+    files:
+      - rtl/core/cv32e40p/rtl/cv32e40p_alu.sv
+      - rtl/core/cv32e40p/rtl/cv32e40p_alu_div.sv
+      - rtl/core/cv32e40p/rtl/cv32e40p_popcnt.sv
+      - rtl/core/cv32e40p/rtl/cv32e40p_ff_one.sv
+    use_packages: true
+
+  - name: cv32e40p_mult
+    top: cv32e40p_mult
+    origin: OpenHW CV32E40P
+    license: Solderpad-0.51
+    files: [rtl/core/cv32e40p/rtl/cv32e40p_mult.sv]
+    use_packages: true

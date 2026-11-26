@@ -1,0 +1,13 @@
+# Python bagimliliklari (abc_py ayrica derlenir: scripts/build_abc_py.sh)
+numpy>=1.26
+torch>=2.2
+gymnasium>=1.0
+stable-baselines3>=2.3
+pyyaml>=6.0
+scipy>=1.11
+pandas>=2.0
+matplotlib>=3.8
+rliable>=1.0
+pytest>=8.0
+# Istege bagli: sistemde yosys yoksa
+# yowasp-yosys

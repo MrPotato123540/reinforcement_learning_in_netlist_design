@@ -1,0 +1,79 @@
+# Experiment configuration. Two profiles:
+#   quick : a few minutes to ~1 h on a 2-core laptop CPU (used for the preliminary results)
+#   full  : the setting intended for the final paper (5 seeds, larger budgets, larger circuits)
+# All hyper-parameters are fixed here BEFORE running; nothing is tuned on BLogic circuits.
+
+common:
+  horizon: 10                 # recipe length L (same as resyn2)
+  agent:                      # shared by every DQN-family agent
+    hidden: [128, 128]
+    lr: 0.0005
+    gamma: 0.99
+    buffer_size: 20000
+    batch_size: 64
+    learning_starts: 200
+    train_freq: 1
+    target_update: 250
+    eps_start: 1.0
+    eps_end: 0.05
+    eps_fraction: 0.5
+
+# ---------------------------------------------------------------------------------------- E1
+e1_permutation:               # does the ORDER of a fixed multiset of transformations matter?
+  quick: {circuits: [blogic, epfl_train, epfl_holdout], max_and: 40000, n_perm: 50, seed: 0}
+  full:  {circuits: [blogic, epfl_train, epfl_holdout], max_and: 100000, n_perm: 200, seed: 0}
+
+# ---------------------------------------------------------------------------------------- E3
+e3_percircuit:                # RL as a per-circuit optimiser vs. equal-budget random search and MCTS
+  quick:
+    circuits: [blogic]
+    max_and: 3200
+    episodes: 200             # = recipe-evaluation budget of every method
+    seeds: [0, 1, 2]
+    methods: [dqn, double_dqn, dueling_ddqn, ddql, ppo, random_search, mcts]
+    state_mode: full
+  full:
+    circuits: [blogic]
+    max_and: 21000
+    episodes: 500
+    seeds: [0, 1, 2, 3, 4]
+    methods: [dqn, double_dqn, dueling_ddqn, ddql, ppo, random_search, mcts]
+    state_mode: full
+
+# ------------------------------------------------------------------------------------- E2 / E4
+e2e4_crosscircuit:            # one policy for many circuits; which state representation matters?
+  quick:
+    train: [epfl_train]
+    eval: [epfl_train, epfl_holdout, blogic]
+    eval_max_and: 31000
+    agents: [double_dqn]      # chosen a priori (overestimation-corrected, simplest)
+    state_modes: [full, time, random, drills]
+    episodes: 1500
+    seeds: [0, 1, 2]
+  full:
+    train: [epfl_train]
+    eval: [epfl_train, epfl_holdout, blogic]
+    eval_max_and: 100000
+    agents: [double_dqn, ddql]
+    state_modes: [full, time, random, drills]
+    episodes: 4000
+    seeds: [0, 1, 2, 3, 4]
+
+# ---------------------------------------------------------------------------------------- E5
+e5_openloop:                  # how much can ANY state-based policy gain over the best fixed recipe?
+  quick:
+    circuits: [blogic]
+    max_and: 3200             # same circuits as E3 quick
+    per_circuit_budget: 1000  # UCT evaluations per circuit (estimate of each circuit's optimum)
+    common_budget: 1000       # candidate common recipes (each scored on every circuit)
+    loo_budget: 400           # candidates per leave-one-out fold
+    seeds: [0, 1, 2]
+    loo_seeds: [0]
+  full:
+    circuits: [blogic]
+    max_and: 21000
+    per_circuit_budget: 3000
+    common_budget: 3000
+    loo_budget: 1000
+    seeds: [0, 1, 2, 3, 4]
+    loo_seeds: [0, 1, 2]

@@ -1,0 +1,16 @@
+# Uretilen veri: BLogic AIG'leri GPL-3.0 tureviidir, depoya konmaz; scripts/prepare_data.py ile yeniden uretilir
+data/aig/
+data/raw/
+results/*
+!results/report/
+*.so
+abc.history
+__pycache__/
+*.pyc
+.pytest_cache/
+*.egg-info/
+# Calisma ciktilari
+run.log
+nohup.out
+core
+core.*
