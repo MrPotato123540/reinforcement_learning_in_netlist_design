@@ -12,6 +12,11 @@ The trained policy is then rolled out greedily (one recipe evaluation, no furthe
   * held-out EPFL circuits        (E2, generalisation),
   * BLogic MCU modules            (E4, transfer to a real RISC-V SoC never seen in training).
 
+Optional regularisation variants (config ``variants``, applied to the modes in ``variant_modes``)
+re-train the same agent with e.g. weight decay and dropout, to test whether the drop of ``full`` on
+unseen circuits is over-fitting that standard regularisation removes. Their values are fixed a priori
+(library defaults), never tuned on BLogic.
+
 If the state carries useful information, ``full`` must beat ``time`` (which can only express one
 fixed recipe) on circuits whose best recipes differ. If Rethinking is right, all modes tie.
 """
@@ -33,7 +38,7 @@ def worker(job: dict) -> list[dict]:
     backend = make_backend("abc_py")
     env = LogicSynthEnv(job["train_paths"], horizon=job["horizon"], state_mode=job["state_mode"],
                         backend=backend, seed=job["seed"])
-    cfg = agent_config({"agent": job["agent"]})
+    cfg = agent_config({"agent": {**job["agent"], **job.get("overrides", {})}})
     agent = make_agent(job["agent_name"], env.observation_space.shape[0], env.action_space.n, cfg,
                        seed=job["seed"])
     tr = train_value_agent(env, agent, job["episodes"])
@@ -43,6 +48,7 @@ def worker(job: dict) -> list[dict]:
         res = greedy_rollout(env, lambda o: agent.act(o, explore=False), e["path"])
         records.append({
             "exp": "e2e4", "agent": job["agent_name"], "state_mode": job["state_mode"],
+            "variant": job.get("variant", "base"), "overrides": job.get("overrides", {}),
             "seed": job["seed"], "episodes": job["episodes"], "circuit_name": e["name"],
             "set": e["set"], "in_training_set": e["path"] in job["train_paths"],
             "init_and": res["init_and"], "resyn2_and": res["resyn2_and"],
@@ -60,18 +66,24 @@ def main() -> None:
     out = (args.out or ROOT / "results" / "e2e4") / "eval.jsonl"
     train = select_circuits(cfg["train"])
     evals = select_circuits(cfg["eval"], max_and=cfg["eval_max_and"])
+    variants = [("base", {}, cfg["state_modes"])]
+    for name, overrides in (cfg.get("variants") or {}).items():
+        variants.append((name, overrides, cfg.get("variant_modes", ["full"])))
     jobs = []
-    for agent in cfg["agents"]:
-        for mode in cfg["state_modes"]:
-            for s in cfg["seeds"]:
-                jobs.append({"agent_name": agent, "state_mode": mode, "seed": s,
-                             "episodes": cfg["episodes"], "horizon": common["horizon"],
-                             "agent": common["agent"],
-                             "train_paths": [c["abs_path"] for c in train],
-                             "eval": [{"name": c["name"], "set": c["set"], "path": c["abs_path"]}
-                                      for c in evals]})
+    for variant, overrides, modes in variants:      # base runs first, regularised variants last
+        for agent in cfg["agents"]:
+            for mode in modes:
+                for s in cfg["seeds"]:
+                    jobs.append({"agent_name": agent, "state_mode": mode, "seed": s,
+                                 "variant": variant, "overrides": overrides,
+                                 "episodes": cfg["episodes"], "horizon": common["horizon"],
+                                 "agent": common["agent"],
+                                 "train_paths": [c["abs_path"] for c in train],
+                                 "eval": [{"name": c["name"], "set": c["set"], "path": c["abs_path"]}
+                                          for c in evals]})
     run_jobs(jobs, worker, out, args.workers, args.resume,
-             key=lambda r: (r.get("agent_name", r.get("agent")), r["state_mode"], r["seed"]))
+             key=lambda r: (r.get("agent_name", r.get("agent")), r["state_mode"], r["seed"],
+                            r.get("variant", "base")))
 
 
 if __name__ == "__main__":

@@ -1,0 +1,23 @@
+\begin{table}[t]
+\centering
+\caption{E6: Bütçe eğrisi - RL ajanları 500 değerlendirmeyle, rastgele arama ve MCTS daha büyük bütçelerle (8 BLogic devresi x 5 tohum)}
+\label{tab:e6_budget}
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{lrrr}
+\hline
+Yöntem & Bütçe & IQM iyileşme % [%95 GA] & Ortalama % \\
+\hline
+DQN & 500 & 6.16 [6.07, 6.23] & 8.16 \\
+Double DQN & 500 & 6.12 [6.02, 6.20] & 8.27 \\
+Dueling DDQN & 500 & 6.17 [6.08, 6.26] & 8.22 \\
+DDQL & 500 & 6.21 [6.14, 6.27] & 8.26 \\
+PPO & 500 & 6.04 [5.95, 6.14] & 8.29 \\
+Rastgele arama & 500 & 5.63 [5.52, 5.74] & 7.61 \\
+Rastgele arama & 1000 & 5.73 [5.61, 5.84] & 7.77 \\
+Rastgele arama & 2000 & 5.79 [5.68, 5.89] & 7.92 \\
+MCTS (UCT) & 500 & 5.92 [5.76, 6.06] & 8.12 \\
+MCTS (UCT) & 1000 & 6.08 [5.96, 6.20] & 8.39 \\
+MCTS (UCT) & 2000 & 6.29 [6.20, 6.38] & 8.76 \\
+\hline
+\end{tabular}}
+\end{table}

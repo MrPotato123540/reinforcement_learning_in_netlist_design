@@ -20,7 +20,7 @@ import torch
 import torch.nn.functional as F
 
 from .dqn import DQNConfig
-from .networks import QNetwork
+from .networks import QNetwork, eval_forward, make_optimizer
 from .replay import ReplayBuffer
 
 
@@ -33,12 +33,13 @@ class DDQLAgent:
         self.rng = np.random.default_rng(seed)
         torch.manual_seed(seed)
         self.device = torch.device(cfg.device)
-        self.q = [QNetwork(obs_dim, n_actions, cfg.hidden).to(self.device) for _ in range(2)]
-        self.q_tgt = [QNetwork(obs_dim, n_actions, cfg.hidden).to(self.device) for _ in range(2)]
+        self.q = [QNetwork(obs_dim, n_actions, cfg.hidden, cfg.dropout).to(self.device) for _ in range(2)]
+        self.q_tgt = [QNetwork(obs_dim, n_actions, cfg.hidden, cfg.dropout).to(self.device) for _ in range(2)]
         for net, tgt in zip(self.q, self.q_tgt):
             tgt.load_state_dict(net.state_dict())
             tgt.requires_grad_(False)
-        self.opt = [torch.optim.Adam(net.parameters(), lr=cfg.lr) for net in self.q]
+            tgt.eval()
+        self.opt = [make_optimizer(net.parameters(), cfg.lr, cfg.weight_decay) for net in self.q]
         self.buffer = ReplayBuffer(cfg.buffer_size, obs_dim, self.rng)
         self.steps = self.updates = 0
         self.last_loss = float("nan")
@@ -53,7 +54,7 @@ class DDQLAgent:
     def q_values(self, obs: np.ndarray) -> np.ndarray:
         x = torch.as_tensor(np.asarray(obs, dtype=np.float32), device=self.device)
         x = x.unsqueeze(0) if x.ndim == 1 else x
-        return (0.5 * (self.q[0](x) + self.q[1](x))).cpu().numpy()
+        return (0.5 * (eval_forward(self.q[0], x) + eval_forward(self.q[1], x))).cpu().numpy()
 
     def act(self, obs: np.ndarray, explore: bool = True) -> int:
         if explore and self.rng.random() < self.epsilon:
@@ -73,7 +74,7 @@ class DDQLAgent:
         s, a, r, s2, d = (torch.as_tensor(x, device=self.device) for x in
                           self.buffer.sample(self.cfg.batch_size))
         with torch.no_grad():
-            a_star = self.q[i](s2).argmax(dim=1, keepdim=True)          # select with Q_i
+            a_star = eval_forward(self.q[i], s2).argmax(dim=1, keepdim=True)  # select with Q_i
             q_next = self.q_tgt[j](s2).gather(1, a_star).squeeze(1)      # evaluate with Q_j
             y = r + self.cfg.gamma * (1.0 - d) * q_next
         q = self.q[i](s).gather(1, a.unsqueeze(1)).squeeze(1)

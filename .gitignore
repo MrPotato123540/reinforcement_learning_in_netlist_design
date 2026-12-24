@@ -3,6 +3,8 @@ data/aig/
 data/raw/
 results/*
 !results/report/
+results_full/*
+!results_full/report/
 *.so
 abc.history
 __pycache__/
@@ -14,3 +16,10 @@ run.log
 nohup.out
 core
 core.*
+# FPGA dogrulamasi ciktilari
+demo/
+demo_all/
+demo_all.zip
+fpga_demo/build/
+fpga_demo/out/
+fpga_demo/sw/lsrl_test

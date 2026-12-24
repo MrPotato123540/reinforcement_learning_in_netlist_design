@@ -71,3 +71,16 @@ def test_epsilon_schedule():
     assert agent.epsilon == pytest.approx(0.55)
     agent.steps = 5000
     assert agent.epsilon == pytest.approx(0.1)
+
+
+def test_regularised_agent_acts_deterministically():
+    """With dropout the greedy action must not depend on dropout noise (acting uses eval mode)."""
+    import numpy as np
+    from lsrl.agents import DQNConfig, make_agent
+    cfg = DQNConfig(hidden=(32, 32), dropout=0.5, weight_decay=0.01, learning_starts=1, batch_size=4)
+    for name in ("double_dqn", "ddql", "dueling_ddqn"):
+        agent = make_agent(name, 5, 3, cfg, seed=0)
+        obs = np.ones(5, dtype=np.float32)
+        assert len({agent.act(obs, explore=False) for _ in range(20)}) == 1
+        for _ in range(8):                      # a few updates must run with dropout + AdamW
+            agent.observe(obs, 0, 1.0, obs, False)

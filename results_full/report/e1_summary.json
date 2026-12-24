@@ -1,0 +1,163 @@
+[
+  {
+    "circuit": "blogic_gpio",
+    "set": "blogic",
+    "spread_pct": 3.883495145631068,
+    "best_vs_resyn2_pct": 0.38684719535783363,
+    "frac_better_than_resyn2_order": 0.395
+  },
+  {
+    "circuit": "cv32e40p_compressed_decoder",
+    "set": "blogic",
+    "spread_pct": 14.285714285714286,
+    "best_vs_resyn2_pct": 6.860706860706861,
+    "frac_better_than_resyn2_order": 0.475
+  },
+  {
+    "circuit": "cv32e40p_alu_div",
+    "set": "blogic",
+    "spread_pct": 4.67101958814666,
+    "best_vs_resyn2_pct": 1.0437375745526838,
+    "frac_better_than_resyn2_order": 0.315
+  },
+  {
+    "circuit": "blogic_i2c_master",
+    "set": "blogic",
+    "spread_pct": 5.984766050054407,
+    "best_vs_resyn2_pct": 2.0777836973894512,
+    "frac_better_than_resyn2_order": 0.32
+  },
+  {
+    "circuit": "blogic_uart",
+    "set": "blogic",
+    "spread_pct": 6.105263157894737,
+    "best_vs_resyn2_pct": 0.5756148613291471,
+    "frac_better_than_resyn2_order": 0.03
+  },
+  {
+    "circuit": "cv32e40p_decoder",
+    "set": "blogic",
+    "spread_pct": 19.74921630094044,
+    "best_vs_resyn2_pct": 11.0801393728223,
+    "frac_better_than_resyn2_order": 0.63
+  },
+  {
+    "circuit": "blogic_timer",
+    "set": "blogic",
+    "spread_pct": 4.846938775510204,
+    "best_vs_resyn2_pct": 0.2544529262086514,
+    "frac_better_than_resyn2_order": 0.12
+  },
+  {
+    "circuit": "cv32e40p_alu",
+    "set": "blogic",
+    "spread_pct": 7.438955139125497,
+    "best_vs_resyn2_pct": 3.980370774263904,
+    "frac_better_than_resyn2_order": 0.61
+  },
+  {
+    "circuit": "cv32e40p_mult",
+    "set": "blogic",
+    "spread_pct": 0.7611749680715197,
+    "best_vs_resyn2_pct": 0.523427177558695,
+    "frac_better_than_resyn2_order": 0.76
+  },
+  {
+    "circuit": "blogic_ai_accelerator",
+    "set": "blogic",
+    "spread_pct": 4.622605925988014,
+    "best_vs_resyn2_pct": 0.8435837765957447,
+    "frac_better_than_resyn2_order": 0.095
+  },
+  {
+    "circuit": "blogic_qspi_master",
+    "set": "blogic",
+    "spread_pct": 46.26293040648827,
+    "best_vs_resyn2_pct": 5.044961955268619,
+    "frac_better_than_resyn2_order": 0.49
+  },
+  {
+    "circuit": "epfl_i2c",
+    "set": "epfl_holdout",
+    "spread_pct": 5.143853530950305,
+    "best_vs_resyn2_pct": 1.2908777969018932,
+    "frac_better_than_resyn2_order": 0.08
+  },
+  {
+    "circuit": "epfl_max",
+    "set": "epfl_holdout",
+    "spread_pct": 1.5237420269312545,
+    "best_vs_resyn2_pct": 0.4234297812279464,
+    "frac_better_than_resyn2_order": 0.055
+  },
+  {
+    "circuit": "epfl_sin",
+    "set": "epfl_holdout",
+    "spread_pct": 1.550079491255962,
+    "best_vs_resyn2_pct": 0.13891645167692002,
+    "frac_better_than_resyn2_order": 0.03
+  },
+  {
+    "circuit": "epfl_arbiter",
+    "set": "epfl_holdout",
+    "spread_pct": 0.0,
+    "best_vs_resyn2_pct": 0.0,
+    "frac_better_than_resyn2_order": 0.0
+  },
+  {
+    "circuit": "epfl_ctrl",
+    "set": "epfl_train",
+    "spread_pct": 16.666666666666668,
+    "best_vs_resyn2_pct": 5.555555555555555,
+    "frac_better_than_resyn2_order": 0.135
+  },
+  {
+    "circuit": "epfl_router",
+    "set": "epfl_train",
+    "spread_pct": 45.56962025316456,
+    "best_vs_resyn2_pct": 10.734463276836157,
+    "frac_better_than_resyn2_order": 0.275
+  },
+  {
+    "circuit": "epfl_int2float",
+    "set": "epfl_train",
+    "spread_pct": 5.769230769230769,
+    "best_vs_resyn2_pct": 2.803738317757009,
+    "frac_better_than_resyn2_order": 0.305
+  },
+  {
+    "circuit": "epfl_dec",
+    "set": "epfl_train",
+    "spread_pct": 0.0,
+    "best_vs_resyn2_pct": 0.0,
+    "frac_better_than_resyn2_order": 0.0
+  },
+  {
+    "circuit": "epfl_cavlc",
+    "set": "epfl_train",
+    "spread_pct": 3.076923076923077,
+    "best_vs_resyn2_pct": 1.8126888217522659,
+    "frac_better_than_resyn2_order": 0.64
+  },
+  {
+    "circuit": "epfl_priority",
+    "set": "epfl_train",
+    "spread_pct": 16.0392798690671,
+    "best_vs_resyn2_pct": 9.615384615384615,
+    "frac_better_than_resyn2_order": 0.535
+  },
+  {
+    "circuit": "epfl_adder",
+    "set": "epfl_train",
+    "spread_pct": 0.0,
+    "best_vs_resyn2_pct": 0.0,
+    "frac_better_than_resyn2_order": 0.0
+  },
+  {
+    "circuit": "epfl_bar",
+    "set": "epfl_train",
+    "spread_pct": 0.0,
+    "best_vs_resyn2_pct": 0.0,
+    "frac_better_than_resyn2_order": 0.0
+  }
+]

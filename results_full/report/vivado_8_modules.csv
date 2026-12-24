@@ -1,0 +1,17 @@
+circuit,version,luts,logic_levels,delay_ns
+blogic_gpio,resyn2,153,3,1.110
+blogic_gpio,agent,152,3,1.213
+blogic_i2c_master,resyn2,521,4,2.248
+blogic_i2c_master,agent,521,4,2.026
+blogic_timer,resyn2,875,6,3.446
+blogic_timer,agent,767,7,3.622
+blogic_uart,resyn2,522,5,2.127
+blogic_uart,agent,498,5,2.501
+cv32e40p_alu,resyn2,2543,18,13.221
+cv32e40p_alu,agent,2253,19,10.881
+cv32e40p_alu_div,resyn2,639,9,4.654
+cv32e40p_alu_div,agent,637,8,4.798
+cv32e40p_compressed_decoder,resyn2,175,3,1.351
+cv32e40p_compressed_decoder,agent,140,3,1.517
+cv32e40p_decoder,resyn2,418,6,2.609
+cv32e40p_decoder,agent,370,5,2.388

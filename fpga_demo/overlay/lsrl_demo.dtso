@@ -1,0 +1,38 @@
+// SPDX-License-Identifier: MIT
+// Device-tree overlay for loading lsrl_demo.bit.bin at runtime with fpgautil on KV260 PetaLinux.
+// Follows the layout of the Kria accelerated-application overlays:
+//  - fpga_full : bitstream to program (copied to /lib/firmware by fpgautil), PL reset
+//  - afi0      : PS-PL AXI port widths (reg 14 = 0xa00 -> M_AXI_HPM0/1_FPD 128 bit, Vivado default)
+//  - clocking0 : enables pl_clk0 at 100 MHz (the AXI clock of the design)
+// No driver is bound: the test program accesses the registers through /dev/mem at 0xA0000000.
+// Build: dtc -@ -I dts -O dtb -o lsrl_demo.dtbo lsrl_demo.dtso
+/dts-v1/;
+/plugin/;
+
+&fpga_full {
+	#address-cells = <2>;
+	#size-cells = <2>;
+	firmware-name = "lsrl_demo.bit.bin";
+	resets = <&zynqmp_reset 116>;
+};
+
+&amba {
+	#address-cells = <2>;
+	#size-cells = <2>;
+
+	afi0: afi0 {
+		compatible = "xlnx,afi-fpga";
+		config-afi = <0 0>, <1 0>, <2 0>, <3 0>, <4 0>, <5 0>, <6 0>, <7 0>,
+			     <8 0>, <9 0>, <10 0>, <11 0>, <12 0>, <13 0>, <14 0xa00>, <15 0x000>;
+		resets = <&zynqmp_reset 116>, <&zynqmp_reset 117>, <&zynqmp_reset 118>, <&zynqmp_reset 119>;
+	};
+
+	clocking0: clocking0 {
+		#clock-cells = <0>;
+		assigned-clock-rates = <99999001>;
+		assigned-clocks = <&zynqmp_clk 71>;
+		clock-output-names = "fabric_clk";
+		clocks = <&zynqmp_clk 71>;
+		compatible = "xlnx,fclk";
+	};
+};

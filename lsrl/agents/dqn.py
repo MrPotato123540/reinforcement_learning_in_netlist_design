@@ -18,7 +18,7 @@ import numpy as np
 import torch
 import torch.nn.functional as F
 
-from .networks import DuelingQNetwork, QNetwork
+from .networks import DuelingQNetwork, QNetwork, eval_forward, make_optimizer
 from .replay import ReplayBuffer
 
 
@@ -37,6 +37,8 @@ class DQNConfig:
     eps_fraction: float = 0.5         # fraction of total_steps over which epsilon decays linearly
     total_steps: int = 10_000         # set by the training loop (episodes x horizon)
     grad_clip: float = 10.0
+    weight_decay: float = 0.0         # > 0: AdamW decoupled weight decay (regularisation ablation)
+    dropout: float = 0.0              # > 0: dropout after hidden layers, training only
     device: str = "cpu"
     extra: dict = field(default_factory=dict)
 
@@ -52,11 +54,12 @@ class DQNAgent:
         torch.manual_seed(seed)
         Net = DuelingQNetwork if dueling else QNetwork
         self.device = torch.device(cfg.device)
-        self.online = Net(obs_dim, n_actions, cfg.hidden).to(self.device)
-        self.target = Net(obs_dim, n_actions, cfg.hidden).to(self.device)
+        self.online = Net(obs_dim, n_actions, cfg.hidden, cfg.dropout).to(self.device)
+        self.target = Net(obs_dim, n_actions, cfg.hidden, cfg.dropout).to(self.device)
         self.target.load_state_dict(self.online.state_dict())
         self.target.requires_grad_(False)
-        self.opt = torch.optim.Adam(self.online.parameters(), lr=cfg.lr)
+        self.target.eval()
+        self.opt = make_optimizer(self.online.parameters(), cfg.lr, cfg.weight_decay)
         self.buffer = ReplayBuffer(cfg.buffer_size, obs_dim, self.rng)
         self.steps = 0          # environment steps seen
         self.updates = 0        # gradient steps done
@@ -72,7 +75,7 @@ class DQNAgent:
     @torch.no_grad()
     def q_values(self, obs: np.ndarray) -> np.ndarray:
         x = torch.as_tensor(np.asarray(obs, dtype=np.float32), device=self.device)
-        return self.online(x.unsqueeze(0) if x.ndim == 1 else x).cpu().numpy()
+        return eval_forward(self.online, x.unsqueeze(0) if x.ndim == 1 else x).cpu().numpy()
 
     def act(self, obs: np.ndarray, explore: bool = True) -> int:
         if explore and self.rng.random() < self.epsilon:
@@ -93,7 +96,7 @@ class DQNAgent:
         with torch.no_grad():
             q_next_tgt = self.target(s2)
             if self.double:
-                a_star = self.online(s2).argmax(dim=1, keepdim=True)
+                a_star = eval_forward(self.online, s2).argmax(dim=1, keepdim=True)
                 q_next = q_next_tgt.gather(1, a_star).squeeze(1)
             else:
                 q_next = q_next_tgt.max(dim=1).values

@@ -34,7 +34,7 @@ e3_percircuit:                # RL as a per-circuit optimiser vs. equal-budget r
     state_mode: full
   full:
     circuits: [blogic]
-    max_and: 21000
+    max_and: 12000            # all BLogic modules up to the ALU; the multiplier (20k AND, 0.7 % spread in E1) is left out
     episodes: 500
     seeds: [0, 1, 2, 3, 4]
     methods: [dqn, double_dqn, dueling_ddqn, ddql, ppo, random_search, mcts]
@@ -53,11 +53,14 @@ e2e4_crosscircuit:            # one policy for many circuits; which state repres
   full:
     train: [epfl_train]
     eval: [epfl_train, epfl_holdout, blogic]
-    eval_max_and: 100000
-    agents: [double_dqn, ddql]
+    eval_max_and: 12000       # same BLogic modules as E3/E5/E6 full (so E4 and E5 can be compared)
+    agents: [dqn, double_dqn, dueling_ddqn, ddql]
     state_modes: [full, time, random, drills]
     episodes: 4000
     seeds: [0, 1, 2, 3, 4]
+    variants:                 # regularisation ablation of the 'full' representation
+      reg: {weight_decay: 0.01, dropout: 0.2}   # AdamW default decay + common dropout, fixed a priori
+    variant_modes: [full]
 
 # ---------------------------------------------------------------------------------------- E5
 e5_openloop:                  # how much can ANY state-based policy gain over the best fixed recipe?
@@ -71,9 +74,24 @@ e5_openloop:                  # how much can ANY state-based policy gain over th
     loo_seeds: [0]
   full:
     circuits: [blogic]
-    max_and: 21000
+    max_and: 12000            # same circuits as E3 full
     per_circuit_budget: 3000
-    common_budget: 3000
-    loo_budget: 1000
+    common_budget: 2000
+    loo_budget: 600
     seeds: [0, 1, 2, 3, 4]
     loo_seeds: [0, 1, 2]
+
+# ---------------------------------------------------------------------------------------- E6
+e6_budget:                    # how many evaluations do random search / MCTS need to catch up with RL?
+  quick:
+    circuits: [blogic]
+    max_and: 3200             # same circuits as E3 quick
+    methods: [random_search, mcts]
+    budgets: [500, 1000]      # E3 quick budget is 200
+    seeds: [0, 1, 2]
+  full:
+    circuits: [blogic]
+    max_and: 12000            # same circuits as E3 full
+    methods: [random_search, mcts]
+    budgets: [1000, 2000]     # E3 full budget is 500
+    seeds: [0, 1, 2, 3, 4]

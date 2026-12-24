@@ -1,0 +1,35 @@
+\begin{table}[t]
+\centering
+\caption{E1: resyn2'nin 10 komutunun 200 rastgele permütasyonu (AND düğüm sayısı)}
+\label{tab:e1}
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{lrrrrrrrr}
+\hline
+Devre & Küme & Başlangıç & resyn2 & Min & Medyan & Maks & Fark & resyn2'den iyi \\
+\hline
+blogic\_gpio & BLogic MCU & 584 & 517 & 515 & 517 & 535 & 3.9\% & 40\% \\
+cv32e40p\_compressed\_decoder & BLogic MCU & 916 & 481 & 448 & 481 & 512 & 14.3\% & 48\% \\
+cv32e40p\_alu\_div & BLogic MCU & 2220 & 2012 & 1991 & 2032 & 2084 & 4.7\% & 32\% \\
+blogic\_i2c\_master & BLogic MCU & 2232 & 1877 & 1838 & 1885 & 1948 & 6.0\% & 32\% \\
+blogic\_uart & BLogic MCU & 2524 & 1911 & 1900 & 1947 & 2016 & 6.1\% & 3\% \\
+cv32e40p\_decoder & BLogic MCU & 2579 & 1435 & 1276 & 1424 & 1528 & 19.7\% & 63\% \\
+blogic\_timer & BLogic MCU & 3100 & 2751 & 2744 & 2795 & 2877 & 4.8\% & 12\% \\
+cv32e40p\_alu & BLogic MCU & 10411 & 9170 & 8805 & 9140 & 9460 & 7.4\% & 61\% \\
+cv32e40p\_mult & BLogic MCU & 19964 & 19678 & 19575 & 19659 & 19724 & 0.8\% & 76\% \\
+blogic\_ai\_accelerator & BLogic MCU & 30611 & 24064 & 23861 & 24380 & 24964 & 4.6\% & 10\% \\
+blogic\_qspi\_master & BLogic MCU & 93744 & 43370 & 41182 & 43858 & 60234 & 46.3\% & 49\% \\
+epfl\_i2c & EPFL ayrılmış & 1342 & 1162 & 1147 & 1175 & 1206 & 5.1\% & 8\% \\
+epfl\_max & EPFL ayrılmış & 2865 & 2834 & 2822 & 2835 & 2865 & 1.5\% & 6\% \\
+epfl\_sin & EPFL ayrılmış & 5416 & 5039 & 5032 & 5059 & 5110 & 1.6\% & 3\% \\
+epfl\_arbiter & EPFL ayrılmış & 11839 & 11839 & 11839 & 11839 & 11839 & 0.0\% & 0\% \\
+epfl\_ctrl & EPFL eğitim & 174 & 108 & 102 & 110 & 119 & 16.7\% & 14\% \\
+epfl\_router & EPFL eğitim & 257 & 177 & 158 & 184 & 230 & 45.6\% & 28\% \\
+epfl\_int2float & EPFL eğitim & 260 & 214 & 208 & 215 & 220 & 5.8\% & 30\% \\
+epfl\_dec & EPFL eğitim & 304 & 304 & 304 & 304 & 304 & 0.0\% & 0\% \\
+epfl\_cavlc & EPFL eğitim & 693 & 662 & 650 & 660 & 670 & 3.1\% & 64\% \\
+epfl\_priority & EPFL eğitim & 978 & 676 & 611 & 674 & 709 & 16.0\% & 54\% \\
+epfl\_adder & EPFL eğitim & 1020 & 1019 & 1019 & 1019 & 1019 & 0.0\% & 0\% \\
+epfl\_bar & EPFL eğitim & 3336 & 3141 & 3141 & 3141 & 3141 & 0.0\% & 0\% \\
+\hline
+\end{tabular}}
+\end{table}

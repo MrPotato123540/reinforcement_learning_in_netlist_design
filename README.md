@@ -1,82 +1,84 @@
-# lsrl — Mantık Sentezi Komut Sıralaması için DQN Ailesi Pekiştirmeli Öğrenme
+# lsrl: DQN-family reinforcement learning for logic synthesis ordering
 
-**Soru:** ABC mantık sentezi komutlarının (balance, rewrite, refactor, resub …) *sırası* bir devrenin
-AND kapısı sayısını ne kadar değiştirir, ve DQN ailesi ajanlar bu sırayı devreye göre öğrenebilir mi?
-Değerlendirme, ekibimizin RISC-V tabanlı **BLogic MCU** SoC'sinden çıkarılan gerçek modüller ve EPFL
-kıyaslama devreleri üzerinde yapılır.
+The logic synthesis tool [ABC](https://github.com/berkeley-abc/abc) shrinks a circuit with commands such as
+`balance`, `rewrite`, `refactor` and `resub`. The order of these commands changes the result. This project asks:
 
-**Karşı tez:** *Rethinking Reinforcement Learning based Logic Synthesis* (2022) çalışması, RL
-politikalarının durumdan bağımsız (state-agnostic) olduğunu ve komut sırasının önemsiz olduğunu
-(permutation invariance) öne sürer. Biz bu sonuçların onların deney düzeneğinin (devre başına eğitim,
-REINFORCE, zayıf DRiLLS durumu) yan ürünü olduğunu sınıyoruz:
+1. How much does the order matter?
+2. Can a reinforcement learning (RL) agent learn a good order by looking at the circuit, or does it only memorize one fixed sequence?
 
-| Deney | Hipotez | Betik |
+Agents (DQN, Double DQN, Dueling Double DQN, DDQL, PPO) are trained on the EPFL benchmark circuits and tested on
+modules of [BLogic MCU](https://github.com/BLogic-Microelectronic/BLogic-MCU), a RISC-V microcontroller.
+The baseline is `resyn2`, ABC's standard ten-command script.
+
+## Results
+
+| Experiment | Question | Result |
 |---|---|---|
-| **E1** Permütasyon | resyn2 komutlarının yalnızca sırası değişince AND sayısı anlamlı ölçüde değişir. | `experiments/e1_permutation.py` |
-| **E2** Durum ablasyonu | Devreler arası eğitimde zengin durum (`full`) yalnızca zamana bağlı açık döngü politikayı (`time`) ve rastgele durumu (`random`) geçer. | `experiments/e2e4_crosscircuit.py` |
-| **E3** Devre başına | DQN, Double DQN, Dueling DDQN, DDQL ve PPO, eşit değerlendirme bütçesinde rastgele aramaya ve MCTS'ye (UCT) karşı karşılaştırılır: öğrenme mi, arama mı? | `experiments/e3_percircuit.py` |
-| **E4** Aktarım | EPFL'de eğitilen politika, hiç görmediği BLogic MCU modüllerinde tek atışta resyn2'yi geçer mi? | `experiments/e2e4_crosscircuit.py` |
-| **E5** Açık döngü farkı | Duruma bakan herhangi bir politikanın, tek bir ortak sabit diziye karşı kazanabileceği en fazla ne kadar? (devreye özel en iyi dizi − en iyi ortak dizi) | `experiments/e5_openloop.py` |
+| E1 | Does order matter? | Same commands, different order: AND count changes by more than 5% in 11 of 23 circuits |
+| E2 | Is circuit state useful on training circuits? | Yes, 4.5–5.3 points over a fixed sequence, but mostly from two circuits |
+| E3 | RL or search, 500 evaluations each? | The DQN family beats random search; no significant difference from Monte Carlo tree search (MCTS) |
+| E4 | Does the policy transfer to unseen modules? | No, it falls 4.6–5.7 points behind a fixed sequence |
+| E5 | How much could state information add at best? | About 2.1 points over the best shared sequence (estimate) |
+| E6 | What if search gets a larger budget? | MCTS catches up at 1000 evaluations and is ahead at 2000 |
 
-Önemli gözlem: başlangıç durumu sabit ve geçişleri deterministik bir MDP'de, her devre için en iyi bir
-*açık döngü* (durumdan bağımsız) komut dizisi zaten vardır. E5 bu gözlemi ölçülebilir bir sayıya çevirir:
-devre kümesi üzerinde durumun değeri, devreye özel en iyi diziler ile tek ortak en iyi dizi arasındaki farkla sınırlıdır. Yani devre başına eğitimde "durum işe
-yaramıyor" bulgusu beklenen bir sonuçtur; durumun değeri ancak **devreler arası** eğitimde ölçülebilir.
-E2 bu yüzden devreler arası tasarlanmıştır.
+On FPGA (Vivado, after place and route), the best recipes found by the DQN family use 8.7% fewer LUTs in total over
+eight modules. The `resyn2` and agent versions of the RISC-V decoder were also run side by side on a KV260 board:
+454 million random inputs, no mismatch.
 
-## Dizin yapısı
+Full tables and figures are in [`results_full/report/`](results_full/report/summary.md) (in Turkish).
+
+## Repository layout
 
 ```
-configs/        blogic_modules.yaml, epfl_split.yaml, experiments.yaml (quick/full profilleri)
-scripts/        build_abc_py.sh (abc_py derleme), prepare_data.py (RTL/EPFL -> AIG)
-lsrl/           abc_backend.py, features.py (durum modları), env.py (Gymnasium ortamı), search.py (UCT/MCTS),
-                agents/ (DQN, Double, Dueling, DDQL), baselines.py, train.py, utils.py
-experiments/    e1_permutation.py, e2e4_crosscircuit.py, e3_percircuit.py, e5_openloop.py, run_all.sh
-analysis/       analyze.py -> results/report/ (Markdown + LaTeX tablolar, PNG şekiller)
-tests/          pytest birim testleri
+lsrl/          RL environment, state features, agents, MCTS and other baselines
+experiments/   experiment scripts E1–E6
+configs/       circuit lists and experiment settings
+scripts/       build abc_py, prepare circuits, export netlists, Vivado evaluation
+analysis/      statistics, tables and figures
+fpga_demo/     KV260 board demo
+tests/         unit tests
 ```
 
-## Kurulum (WSL / Ubuntu)
+## Setup (Ubuntu / WSL)
 
 ```bash
-conda create -n lsrl python=3.11 -y          # -n: ortam adı; -y: onay sormadan kur
-conda activate lsrl                          # ortamı etkinleştir
-pip install -r requirements.txt              # -r: paket listesini dosyadan oku
-bash scripts/build_abc_py.sh                 # ABC'yi statik kütüphane olarak, abc_py'yi Python modülü olarak derler
-export LSRL_ABC_PY=$HOME/tools/abc_py/build  # derlenen abc_py .so dosyasının bulunduğu klasör
-sudo apt install -y yosys                    # RTL -> AIG için (alternatif: pip install yowasp-yosys)
-# sv2v: https://github.com/zachjs/sv2v/releases adresinden ikili dosyayı PATH'e koyun
-# abc ikilisi: ~/tools/abc içinde `make -j$(nproc) abc` ile derlenir veya yosys-abc kullanılır
+conda create -n lsrl python=3.11 -y          # -n: environment name, -y: skip the confirmation
+conda activate lsrl
+pip install -r requirements.txt              # -r: read the package list from a file
+bash scripts/build_abc_py.sh                 # builds ABC and its Python binding
+export LSRL_ABC_PY=$HOME/tools/abc_py/build  # folder that contains the built abc_py module
+sudo apt install -y yosys                    # or: pip install yowasp-yosys
 ```
 
-## Veriyi hazırlama
+You also need [sv2v](https://github.com/zachjs/sv2v/releases) on your `PATH`.
+Tested with ABC `bd23a97`, Yosys 0.71 and sv2v 0.0.13.
+
+## Usage
 
 ```bash
-git clone https://github.com/BLogic-Microelectronic/BLogic-MCU.git ~/BLogic-MCU   # kendi checkout'unuz
-python scripts/prepare_data.py --blogic ~/BLogic-MCU
-#   --blogic: BLogic MCU kaynak kökü; verilmezse yalnızca EPFL hazırlanır
-#   --epfl:   lsils/benchmarks checkout yolu; verilmezse data/raw/epfl altına klonlanır
-#   --only:   yalnızca adı verilen BLogic modüllerini üret (ör. --only blogic_gpio blogic_uart)
+# 1. Prepare the circuits
+git clone https://github.com/BLogic-Microelectronic/BLogic-MCU.git ~/BLogic-MCU
+python scripts/prepare_data.py --blogic ~/BLogic-MCU   # --blogic: BLogic source folder; omit it to prepare EPFL only
+
+# 2. Test and run
+python -m pytest -q                        # -q: short output
+bash experiments/run_all.sh quick          # small run, writes to results/
+bash experiments/run_all.sh full 8         # full run with 8 workers (about 5.5 hours), writes to results_full/
+
+# 3. Compare LUT count and delay in Vivado
+bash scripts/export_all_demo.sh results_full   # writes demo_all.zip
+# then, in the Vivado 2024.1 Tcl shell, inside the extracted folder: source vivado_eval.tcl
 ```
 
-Akış: SystemVerilog → `sv2v` → Yosys (`synth -flatten -noabc`, bellekler SRAM makrosu gibi kesilir,
-`aigmap`) → sıralı AIG → ABC `strash; comb` (flip-flop'lar birincil giriş/çıkış olarak kesilir) →
-kombinasyonel AIG. Sonuç `data/aig/manifest.json` dosyasına kaynak, lisans ve SHA-256 ile yazılır.
+An interrupted run continues where it stopped when you repeat the same command.
+For the board demo, see [`fpga_demo/README.md`](fpga_demo/README.md).
 
-## Deneyler
+## Credits and license
 
-```bash
-python -m pytest -q                                  # -q: sessiz çıktı; birim testleri
-bash experiments/run_all.sh quick                    # hızlı profil (ön sonuçlar)
-bash experiments/run_all.sh full                     # makale profili (5 tohum, daha uzun eğitim)
-python analysis/analyze.py --results results --out results/report
-```
+The method builds on published work, mainly DRiLLS (state features), AlphaSyn (reward and MCTS backup),
+*Rethinking Reinforcement Learning based Logic Synthesis* (the claims tested here) and the original DQN, Double DQN,
+Dueling DQN and Deep Double Q-learning papers. PPO comes from Stable-Baselines3 and the statistics from rliable.
+All sources and licenses are listed in [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md).
 
-Tüm yöntemler **aynı reçete değerlendirme bütçesi** ile karşılaştırılır. İstatistikler: resyn2'ye
-göre AND iyileşmesi (%), IQM (çeyrekler arası ortalama) ve tabakalı bootstrap %95 güven aralıkları
-(rliable), eşleştirilmiş Wilcoxon işaretli sıralar testi.
-
-## Lisans
-
-Kod: MIT (`LICENSE`). BLogic MCU RTL'si GPL-3.0-only olduğundan ondan türeyen AIG dosyaları bu depoya
-konmaz; betikle yerel olarak üretilir. Ayrıntılar: `THIRD_PARTY_NOTICES.md`.
+The code is released under the MIT license. Circuits generated from BLogic MCU (GPL-3.0) are not included; the scripts
+generate them from your own copy.

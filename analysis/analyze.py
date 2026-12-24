@@ -28,9 +28,9 @@ from scipy.stats import wilcoxon  # noqa: E402
 LABEL = {"dqn": "DQN", "double_dqn": "Double DQN", "dueling_ddqn": "Dueling DDQN", "ddql": "DDQL",
          "ppo": "PPO", "random_search": "Rastgele arama", "mcts": "MCTS (UCT)", "greedy": "Açgözlü", "resyn2": "resyn2",
          "full": "full (bu çalışma)", "time": "time (sabit dizi)", "random": "random (gürültü)",
-         "drills": "drills (DRiLLS)"}
+         "drills": "drills (DRiLLS)", "full_reg": "full + düzenlileştirme"}
 METHOD_ORDER = ["dqn", "double_dqn", "dueling_ddqn", "ddql", "ppo", "random_search", "mcts", "greedy", "resyn2"]
-MODE_ORDER = ["full", "time", "random", "drills"]
+MODE_ORDER = ["full", "full_reg", "time", "random", "drills"]
 SET_LABEL = {"epfl_train": "EPFL eğitim", "epfl_holdout": "EPFL ayrılmış", "blogic": "BLogic MCU"}
 
 
@@ -237,8 +237,11 @@ def analyze_e3(recs: list[dict], out: Path) -> str:
 def analyze_e2e4(recs: list[dict], out: Path) -> str:
     if not recs:
         return ""
+    # a regularised re-run of a mode (variant != base) is analysed as its own mode, e.g. "full_reg"
+    recs = [dict(r, state_mode=f"{r['state_mode']}_{r['variant']}")
+            if r.get("variant", "base") != "base" else r for r in recs]
     text = ""
-    agents = sorted({r["agent"] for r in recs})
+    agents = [a for a in METHOD_ORDER if any(r["agent"] == a for r in recs)]
     summary = {}
     for agent in agents:
         rs = [r for r in recs if r["agent"] == agent]
@@ -285,6 +288,10 @@ def analyze_e2e4(recs: list[dict], out: Path) -> str:
                         a, b = scores["full"].ravel(), scores[m].ravel()
                         lines.append(f"  - full vs {m}: ortalama fark {np.mean(a - b):+.2f} puan, "
                                      f"p = {paired_wilcoxon(a, b):.3g}")
+                if "full_reg" in scores and "time" in scores:
+                    a, b = scores["full_reg"].ravel(), scores["time"].ravel()
+                    lines.append(f"  - full_reg vs time: ortalama fark {np.mean(a - b):+.2f} puan, "
+                                 f"p = {paired_wilcoxon(a, b):.3g}")
                 text += "Wilcoxon (eşleştirilmiş):\n" + "\n".join(lines) + "\n\n"
         # figure: one panel per evaluation group
         groups = [g for g in ["epfl_train", "epfl_holdout", "blogic"] if f"{agent}/{g}" in summary]
@@ -295,7 +302,8 @@ def analyze_e2e4(recs: list[dict], out: Path) -> str:
             ms = [m for m in MODE_ORDER if m in est]
             y = [est[m]["iqm"] for m in ms]
             err = [[est[m]["iqm"] - est[m]["iqm_lo"] for m in ms], [est[m]["iqm_hi"] - est[m]["iqm"] for m in ms]]
-            ax.bar(range(len(ms)), y, yerr=err, capsize=3, color=["C0", "C1", "C7", "C2"][:len(ms)])
+            ax.bar(range(len(ms)), y, yerr=err, capsize=3,
+                   color=[{"full": "C0", "full_reg": "C9", "time": "C1", "random": "C7", "drills": "C2"}[m] for m in ms])
             ax.set_xticks(range(len(ms)), [m for m in ms], rotation=30, fontsize=8)
             ax.axhline(0, color="k", lw=0.8)
             ax.set_title(SET_LABEL[g], fontsize=9)
@@ -305,6 +313,17 @@ def analyze_e2e4(recs: list[dict], out: Path) -> str:
         fig.savefig(out / f"e2e4_{agent}.png", dpi=200)
         plt.close(fig)
     (out / "e2e4_summary.json").write_text(json.dumps(summary, indent=2))
+    if len(agents) > 1:   # one compact table per circuit group: agents x state representations
+        for g in ["epfl_train", "epfl_holdout", "blogic"]:
+            keys = [a for a in agents if f"{a}/{g}" in summary]
+            if not keys:
+                continue
+            modes = [m for m in MODE_ORDER if any(m in summary[f"{a}/{g}"] for a in keys)]
+            rows = [[LABEL.get(a, a)] + [f"{summary[f'{a}/{g}'][m]['iqm']:.2f}" if m in summary[f"{a}/{g}"]
+                                         else "-" for m in modes] for a in keys]
+            text += write_table(out / f"e2e4_agents_{g}", ["Ajan"] + [LABEL[m] for m in modes], rows,
+                                f"E2/E4 özet: {SET_LABEL[g]}, IQM iyileşme % (ajan x durum temsili)",
+                                f"tab:e2e4_agents_{g}") + "\n"
     return text
 
 
@@ -384,6 +403,45 @@ def analyze_e5(recs: list[dict], out: Path) -> str:
     return text
 
 
+
+def analyze_e6(recs: list[dict], out: Path, e3: list[dict]) -> str:
+    """Budget curve: random search / MCTS with larger budgets vs. the RL agents at the E3 budget."""
+    if not recs or not e3:
+        return "E6 için E3 sonuçları da gerekli; henüz yok.\n"
+    rl = [m for m in METHOD_ORDER if m not in ("random_search", "mcts", "greedy", "resyn2")]
+    e3_budget = max(r["episodes"] for r in e3 if r["method"] in rl)
+    rows_src = {}                                       # (label, method, budget) -> {(c, s): score}
+    for r in e3:
+        if r["method"] in ("resyn2", "greedy"):
+            continue
+        rows_src.setdefault((r["method"], r["episodes"]), {})[(r["circuit_name"], r["seed"])] = \
+            improvement(r["best_and"], r["resyn2_and"])
+    for r in recs:
+        rows_src.setdefault((r["method"], r["episodes"]), {})[(r["circuit_name"], r["seed"])] = \
+            improvement(r["best_and"], r["resyn2_and"])
+    common = set.intersection(*[set(v) for v in rows_src.values()])
+    if not common:
+        return "E6: E3 ile ortak devre/tohum yok.\n"
+    cells = sorted(common)
+    circuits = sorted({c for c, _ in cells})
+    seeds = sorted({s for _, s in cells})
+    order = sorted(rows_src, key=lambda k: (k[0] not in rl, METHOD_ORDER.index(k[0]), k[1]))
+    scores = {f"{k[0]}@{k[1]}": np.array([[rows_src[k][(c, s)] for c in circuits] for s in seeds])
+              for k in order}
+    est = interval_estimates(scores)
+    rows = [[LABEL[m], b, fmt_ci(est[f"{m}@{b}"]), f"{est[f'{m}@{b}']['mean']:.2f}"] for m, b in order]
+    text = write_table(out / "e6_budget", ["Yöntem", "Bütçe", "IQM iyileşme % [%95 GA]", "Ortalama %"], rows,
+                       f"E6: Bütçe eğrisi - RL ajanları {e3_budget} değerlendirmeyle, rastgele arama ve MCTS "
+                       f"daha büyük bütçelerle ({len(circuits)} BLogic devresi x {len(seeds)} tohum)",
+                       "tab:e6_budget") + "\n"
+    best_rl = max((k for k in order if k[0] in rl and k[1] == e3_budget), key=lambda k: est[f"{k[0]}@{k[1]}"]["iqm"])
+    a = scores[f"{best_rl[0]}@{best_rl[1]}"].ravel()
+    lines = [f"  - {LABEL[best_rl[0]]} @{best_rl[1]} vs {LABEL[m]} @{b}: ortalama fark "
+             f"{np.mean(a - scores[f'{m}@{b}'].ravel()):+.2f} puan, p = {paired_wilcoxon(a, scores[f'{m}@{b}'].ravel()):.3g}"
+             for m, b in order if m in ("random_search", "mcts")]
+    text += f"Wilcoxon (eşleştirilmiş) - en iyi RL ajanı ({LABEL[best_rl[0]]}, {e3_budget} değerlendirme) vs. arama yöntemleri:\n"
+    return text + "\n".join(lines) + "\n"
+
 # ---------------------------------------------------------------------------------------- main
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__)
@@ -401,6 +459,10 @@ def main() -> None:
         recs = read_jsonl(args.results / path)
         if recs:
             parts.append(f"\n## {name}\n\n" + fn(recs, args.out))
+    e6 = read_jsonl(args.results / "e6/runs.jsonl")
+    if e6:
+        parts.append("\n## E6 — Arama yöntemleri için bütçe eğrisi\n\n"
+                     + analyze_e6(e6, args.out, read_jsonl(args.results / "e3/runs.jsonl")))
     (args.out / "summary.md").write_text("\n".join(parts))
     print((args.out / "summary.md").read_text())
 
