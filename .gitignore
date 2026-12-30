@@ -20,6 +20,7 @@ core.*
 demo/
 demo_all/
 demo_all.zip
+demo_search/
 fpga_demo/build/
 fpga_demo/out/
 fpga_demo/sw/lsrl_test

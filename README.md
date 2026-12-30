@@ -21,8 +21,9 @@ The baseline is `resyn2`, ABC's standard ten-command script.
 | E5 | How much could state information add at best? | About 2.1 points over the best shared sequence (estimate) |
 | E6 | What if search gets a larger budget? | MCTS catches up at 1000 evaluations and is ahead at 2000 |
 
-On FPGA (Vivado, after place and route), the best recipes found by the DQN family use 8.7% fewer LUTs in total over
-eight modules. The `resyn2` and agent versions of the RISC-V decoder were also run side by side on a KV260 board:
+On FPGA (Vivado, after place and route), the best recipes out of 10,000 evaluations per module use fewer LUTs in total
+over eight modules than `resyn2`: 8.7% for the DQN family, 7.2% for MCTS and 9.1% for random search. The saving comes
+from searching for a recipe on each module and is not specific to RL. The `resyn2` and agent versions of the RISC-V decoder were also run side by side on a KV260 board:
 454 million random inputs, no mismatch.
 
 Full tables and figures are in [`results_full/report/`](results_full/report/summary.md) (in Turkish).
@@ -51,7 +52,7 @@ sudo apt install -y yosys                    # or: pip install yowasp-yosys
 ```
 
 You also need [sv2v](https://github.com/zachjs/sv2v/releases) on your `PATH`.
-Tested with ABC `bd23a97`, Yosys 0.71 and sv2v 0.0.13.
+Tested with ABC `bd23a97`, Yosys 0.33 and sv2v 0.0.13.
 
 ## Usage
 
@@ -68,6 +69,11 @@ bash experiments/run_all.sh full 8         # full run with 8 workers (about 5.5 
 # 3. Compare LUT count and delay in Vivado
 bash scripts/export_all_demo.sh results_full   # writes demo_all.zip
 # then, in the Vivado 2024.1 Tcl shell, inside the extracted folder: source vivado_eval.tcl
+python scripts/export_search_demo.py           # same for the MCTS and random-search recipes, writes demo_search/
+# then, inside demo_search: source vivado_search.tcl
+
+# 4. Random-state control with new noise in every run (uses the stored policies)
+python experiments/random_control.py
 ```
 
 An interrupted run continues where it stopped when you repeat the same command.
