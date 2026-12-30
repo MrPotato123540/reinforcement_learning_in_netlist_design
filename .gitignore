@@ -5,6 +5,11 @@ results/*
 !results/report/
 results_full/*
 !results_full/report/
+!results_full/e1/
+!results_full/e2e4/
+!results_full/e3/
+!results_full/e5/
+!results_full/e6/
 *.so
 abc.history
 __pycache__/

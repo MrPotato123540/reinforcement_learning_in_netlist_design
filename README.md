@@ -27,6 +27,9 @@ from searching for a recipe on each module and is not specific to RL. The `resyn
 454 million random inputs, no mismatch.
 
 Full tables and figures are in [`results_full/report/`](results_full/report/summary.md) (in Turkish).
+The raw records of every run (command sequences and gate counts) are the `.jsonl` files in `results_full/e1` to `e6`.
+
+The delays in the Vivado files come from single runs with a loose 100 ns limit and are not suited for comparing methods.
 
 ## Repository layout
 
@@ -74,6 +77,9 @@ python scripts/export_search_demo.py           # same for the MCTS and random-se
 
 # 4. Random-state control with new noise in every run (uses the stored policies)
 python experiments/random_control.py
+
+# 5. Significance tests (Wilcoxon, Holm) and totals quoted in the paper, from the stored records
+python analysis/paper_tests.py --results results_full
 ```
 
 An interrupted run continues where it stopped when you repeat the same command.
